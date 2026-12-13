@@ -1,0 +1,5 @@
+[
+ {"asset":"Billing portal","severity":"High","issue":"MFA missing on privileged account"},
+ {"asset":"Order archive","severity":"Medium","issue":"Backup restore drill overdue"},
+ {"asset":"Support console","severity":"Medium","issue":"Audit logging disabled"}
+]

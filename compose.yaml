@@ -1,0 +1,41 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+  storage:
+    image: minio/minio:latest
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: localadmin
+      MINIO_ROOT_PASSWORD: ${STORE_PASSWORD}
+    volumes: ["artifacts:/data"]
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db/postgres
+      MINIO_ENDPOINT: storage:9000
+      REDIS_URL: redis://redis:6379
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+      storage: {condition: service_started}
+      redis: {condition: service_started}
+  ui:
+    build: .
+    command: python -m streamlit run dashboard.py --server.address=0.0.0.0 --server.headless=true
+    environment:
+      API: http://api:8000
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on: [api]
+volumes:
+  db:
+  artifacts:
